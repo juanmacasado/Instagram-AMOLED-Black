@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Colors that already have a night variant in Instagram. Only that variant is
+  replaced, so light mode is not affected.
+
+  Stock night value in each comment.
+-->
+<resources>
+    <color name="ig_splash_screen_background">#ff000000</color>            <!-- #1a1a1a -->
+    <color name="igds_secondary_background">#ff000000</color>              <!-- #1a1a1a -->
+    <color name="igds_elevated_background">#ff0a0a0a</color>               <!-- #262626 -->
+    <color name="igds_elevated_highlight_background">#ff1a1a1a</color>     <!-- #363636 -->
+    <color name="igds_creation_menu_background">#cc000000</color>          <!-- #cc1a1a1a -->
+    <color name="meta_ai_fullscreen_primary_background">#ff000000</color>  <!-- #0c1014 -->
+    <color name="meta_ai_bottom_sheet_primary_background">#ff0a0a0a</color> <!-- #1c1d22 -->
+    <color name="xav_post_card_surface_background">#ff121212</color>      <!-- #333334 -->
+    <color name="xav_post_card_media_background">#ff121212</color>        <!-- #333334 -->
+</resources>

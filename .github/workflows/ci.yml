@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Put Android build-tools on PATH
+        run: ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1 >> "$GITHUB_PATH"
+
+      - name: Lint shell scripts
+        run: shellcheck --shell=sh -x module/*.sh tests/run.sh scripts/build_overlay.sh
+
+      - name: Run tests
+        run: sh tests/run.sh
+
+      - name: Overlay sources compile
+        run: |
+          cp module/overlay/InstagramAmoledBlack.apk "$RUNNER_TEMP/committed.apk"
+          OVERLAY_KEYSTORE="$RUNNER_TEMP/ci.jks" sh scripts/build_overlay.sh
+          # The CI key differs from the release key: compare resources, not bytes.
+          diff <(aapt2 dump resources "$RUNNER_TEMP/committed.apk") \
+               <(aapt2 dump resources module/overlay/InstagramAmoledBlack.apk)
+          git checkout module/overlay/InstagramAmoledBlack.apk
+
+      - name: Build and check reproducibility
+        run: |
+          python3 scripts/build.py
+          first=$(cat dist/*.sha256)
+          rm -rf dist
+          python3 scripts/build.py
+          test "$first" = "$(cat dist/*.sha256)"
+
+      - name: Check version matches tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -qx "version=${GITHUB_REF_NAME}" module/module.prop
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: module-zip
+          path: dist/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build module ZIP
+        run: python3 scripts/build.py
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Instagram AMOLED Black ${{ github.ref_name }}
+          files: |
+            dist/*.zip
+            dist/*.zip.sha256
+          generate_release_notes: true

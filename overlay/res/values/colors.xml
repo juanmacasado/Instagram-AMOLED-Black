@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  "Prism" dark palette (Instagram 2025+). These colors have no night variant in
+  the target, so they are overridden in the default configuration. In light
+  mode they only appear as near-black text, media letterboxing and the
+  always-dark Reels chrome, where the change is not visible.
+
+  Stock value in each comment.
+-->
+<resources>
+    <!-- Primary background, status bar, media and Reels tab bar (#0c1014). -->
+    <color name="camera_settings_background">#ff000000</color>
+
+    <!-- Elevated surfaces: sheets, menus, dialogs (#191c1f). -->
+    <color name="igds_prism_gray_1500">#ff0a0a0a</color>
+
+    <!-- Cards, toasts, shared posts in DMs, alt elevated background (#212328). -->
+    <color name="igds_prism_gray_10">#ff121212</color>
+    <color name="igds_prism_gray_10_alpha_95">#f2121212</color>
+    <color name="igds_prism_gray_10_alpha_70">#b3121212</color>
+    <color name="igds_prism_gray_10_alpha_50">#80121212</color>
+
+    <!-- Secondary background, highlight, pills, separators (#25292e). -->
+    <color name="camera_settings_secondary_background">#ff161616</color>
+    <color name="igds_prism_gray_09_alpha_95">#f2161616</color>
+
+    <!-- Chips, secondary buttons, form fields, switch track off (#2b3036). -->
+    <color name="camera_settings_switch_track_off">#ff222222</color>
+    <color name="checkered_background_dark">#ff222222</color>
+    <color name="igds_prism_gray_08_alpha_50">#80222222</color>
+    <color name="igds_prism_gray_08_alpha_80">#cc222222</color>
+
+    <!-- Intent and suggestion cards (#1c1d22). -->
+    <color name="igds_prism_gray_14">#ff121212</color>
+    <color name="bds_grey_22">#ff121212</color>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static RRO for Instagram. It only replaces color values by resource name;
+  Instagram's APK, its signature and its code are left untouched.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="overlay.amoled.instagram"
+    android:versionCode="1"
+    android:versionName="1.0.0">
+
+    <overlay
+        android:targetPackage="com.instagram.android"
+        android:isStatic="true"
+        android:priority="1" />
+
+    <application android:hasCode="false" />
+</manifest>

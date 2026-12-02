@@ -1,0 +1,4 @@
+dist/
+overlay/.signing/
+__pycache__/
+*.pyc
