@@ -20,7 +20,9 @@ check() { # name expected-substring actual
 }
 
 setup() { # overlay-list-output dumpsys-output
-  rm -rf "$WORK/bin"; mkdir -p "$WORK/bin"
+  rm -rf "${WORK:?}/bin"; mkdir -p "$WORK/bin"
+  # $2 below belongs to the generated mock, not to this script.
+  # shellcheck disable=SC2016
   printf '#!/bin/sh\n[ "$2" = list ] && printf "%%s\\n" "%s"\nexit 0\n' "$1" > "$WORK/bin/cmd"
   printf '#!/bin/sh\nprintf "%%s\\n" "%s"\n' "$2" > "$WORK/bin/dumpsys"
   chmod +x "$WORK/bin"/*
@@ -51,7 +53,7 @@ check "action: disabled overlay" "registered but not enabled" "$out"
 
 # mount.sh: overlayfs in init's namespace, idempotent, with fallback target.
 mount_setup() {
-  rm -rf "$WORK/m"; mkdir -p "$WORK/m/mod/overlay" "$WORK/m/odm/overlay" "$WORK/m/product/overlay"
+  rm -rf "${WORK:?}/m"; mkdir -p "$WORK/m/mod/overlay" "$WORK/m/odm/overlay" "$WORK/m/product/overlay"
   : > "$WORK/m/mountinfo"
   # Fake "nsenter -t 1 -m -- mount -t overlay -o lowerdir=SRC:T TAG T": record a mountinfo line.
   cat > "$WORK/m/ns" <<'MOCK'

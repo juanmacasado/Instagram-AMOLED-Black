@@ -17,12 +17,15 @@ PASS="${OVERLAY_KEYSTORE_PASS:-overlay}"
 
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 tool() { # name -> path from env, PATH or newest build-tools
-  eval "v=\${$(echo "$1" | tr a-z A-Z):-}"
+  eval "v=\${$(echo "$1" | tr '[:lower:]' '[:upper:]'):-}"
   if [ -n "$v" ]; then echo "$v"; return; fi
   if command -v "$1" >/dev/null 2>&1; then command -v "$1"; return; fi
+  # SDK paths are plain; sort -V picks the newest.
+  # shellcheck disable=SC2012
   ls -d "$sdk"/build-tools/*/"$1" 2>/dev/null | sort -V | tail -n1
 }
 AAPT2=$(tool aapt2); ZIPALIGN=$(tool zipalign); APKSIGNER=$(tool apksigner)
+# shellcheck disable=SC2012
 ANDROID_JAR="${ANDROID_JAR:-$(ls -d "$sdk"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -n1)}"
 for t in "$AAPT2" "$ZIPALIGN" "$APKSIGNER" "$ANDROID_JAR"; do
   [ -n "$t" ] && [ -e "$t" ] || { echo "missing build tool or android.jar" >&2; exit 1; }
