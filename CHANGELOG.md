@@ -9,6 +9,16 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - License changed from MIT to GPL-3.0-or-later.
 
+## [v1.0.2] - 2026-12-02
+
+### Fixed
+- Devices where `/odm` or `/product` is a symlink (OnePlus 7: `/vendor/odm`,
+  `/system/product`): the kernel records the resolved mount point, so the
+  check missed the mount, logged a failure and mounted a second folder too,
+  listing the APK twice. The check now uses the resolved path, accepts any
+  existing mount of the module, and never tries a second folder after a
+  successful mount.
+
 ## [v1.0.1] - 2026-12-02
 
 ### Fixed

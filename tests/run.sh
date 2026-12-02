@@ -51,7 +51,7 @@ mount_setup() {
 #!/bin/sh
 while [ "$1" != mount ]; do shift; done
 [ -n "${FAIL_TARGET:-}" ] && [ "$7" = "$FAIL_TARGET" ] && { echo "mount: refused" >&2; exit 1; }
-echo "99 1 0:1 / $7 ro shared:1 - overlay $6 ro,$5" >> "$MOUNTINFO"
+echo "99 1 0:1 / $(readlink -f "$7") ro shared:1 - overlay $6 ro,$5" >> "$MOUNTINFO"
 MOCK
   chmod +x "$WORK/m/ns"
   MODDIR="$WORK/m/mod" MOUNTINFO="$WORK/m/mountinfo" NS="$WORK/m/ns"
@@ -77,6 +77,17 @@ mount_setup
 rm -rf "$WORK/m/odm" "$WORK/m/product"
 rc=0; sh "$ROOT/module/mount.sh" || rc=$?
 check "mount: no target -> exit 1" "1" "$rc"
+# OnePlus 7 layout: /odm is a symlink, the kernel records the resolved path.
+mount_setup
+mkdir -p "$WORK/m/vendor/odm"; rm -rf "$WORK/m/odm"; mv "$WORK/m/vendor" "$WORK/m/vendor.tmp"
+mkdir -p "$WORK/m/vendor"; mv "$WORK/m/vendor.tmp/odm" "$WORK/m/vendor/odm"; rmdir "$WORK/m/vendor.tmp"
+mkdir -p "$WORK/m/vendor/odm/overlay"; ln -s "$WORK/m/vendor/odm" "$WORK/m/odm"
+sh "$ROOT/module/mount.sh"; rc=$?
+check "symlinked odm: exit 0" "0" "$rc"
+check "symlinked odm: one mount only" "1" "$(wc -l < "$WORK/m/mountinfo" | tr -d ' ')"
+check "symlinked odm: resolved path" "$WORK/m/vendor/odm/overlay ro" "$(cat "$WORK/m/mountinfo")"
+sh "$ROOT/module/mount.sh"
+check "symlinked odm: idempotent" "1" "$(wc -l < "$WORK/m/mountinfo" | tr -d ' ')"
 unset MODDIR MOUNTINFO NS OVERLAY_TARGETS
 
 # Module ZIP layout.
