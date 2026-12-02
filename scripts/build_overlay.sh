@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Builds the signed static RRO into module/overlay/ (mounted at boot by module/mount.sh).
 #
 # Needs aapt2, zipalign and apksigner (Android build-tools) and an android.jar

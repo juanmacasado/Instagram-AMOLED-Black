@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Mounts the overlay APK over the ROM's overlay folder with overlayfs, in
 # init's mount namespace, before zygote starts.
 #

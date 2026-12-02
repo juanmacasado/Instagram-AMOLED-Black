@@ -68,12 +68,27 @@ written to a partition and the mount is gone after a reboot.
 
 ## Install
 
-1. Install the ZIP from the KernelSU / Magisk manager and reboot.
-2. Set Instagram to dark mode (or follow the system).
-3. The module's **Action** button should show `[OK]` for the mount, the overlay
+1. Download `Instagram-AMOLED-Black-<version>.zip` from
+   [Releases](../../releases/latest) and check it against its `.sha256` file.
+2. Install it from the KernelSU (Next) / Magisk manager and reboot.
+3. Set Instagram to dark mode (or follow the system).
+4. The module's **Action** button should show `[OK]` for the mount, the overlay
    and, with Instagram open, "Instagram can read ...".
 
-Uninstall: remove the module and reboot.
+Requirements: Android 10+ (API 29), KernelSU / KernelSU Next or Magisk.
+Tested on a OnePlus 12 (YAAP 17) and a OnePlus 7 (Android 17).
+
+### Updates
+
+`module.prop` declares `updateJson`, so the root manager checks
+[`update.json`](update.json) and offers new versions in its module list
+(KernelSU Next: **Modules → Update**). Each release ships the ZIP the update
+button downloads. Reboot after updating.
+
+### Uninstall
+
+Remove the module from the root manager and reboot. Nothing is left behind:
+the overlay folder is only mounted in memory.
 
 ## Build
 
@@ -95,6 +110,20 @@ adb pull "$(adb shell pm path com.instagram.android | sed -n 's/^package://p' | 
 python3 scripts/target_colors.py base.apk > tests/target-colors-<version>.txt
 sh tests/run.sh
 ```
+
+## Releasing
+
+1. Bump `version`/`versionCode` in `module/module.prop` and the same values
+   plus `zipUrl` in `update.json` (`sh tests/run.sh` checks they match).
+2. Move the changelog entries under the new version.
+3. Commit, then push a `vX.Y.Z` tag: CI runs the tests, builds the ZIP and
+   publishes the release with the notes from `CHANGELOG.md`.
+
+## Disclaimer
+
+Not affiliated with, endorsed by or sponsored by Instagram or Meta Platforms.
+Instagram is a trademark of its owner, named here only to describe what the
+module themes. Use at your own risk.
 
 ## License
 

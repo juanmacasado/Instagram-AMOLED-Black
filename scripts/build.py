@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Deterministic builder: dist/Instagram-AMOLED-Black-<version>.zip (+ .sha256).
 
 The overlay APK in module/overlay/ is built by scripts/build_overlay.sh

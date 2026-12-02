@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Lists the color resources of an Instagram APK as "name config" lines.
 
 Usage: target_colors.py base.apk > tests/target-colors-<version>.txt

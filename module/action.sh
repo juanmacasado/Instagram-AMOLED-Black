@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Status report shown by the root manager's Action button.
 PKG=overlay.amoled.instagram
 TARGET=com.instagram.android
@@ -24,6 +25,12 @@ line="$(cmd overlay list "$TARGET" 2>/dev/null | grep "$PKG")"
 case "$line" in
   *"[x]"*) echo "  [OK]   Overlay enabled: $line" ;;
   "")      echo "  [--]   Overlay not registered (reboot after installing)." ;;
+  *"---"*)
+    if [ -z "$ver" ]; then
+      echo "  [..]   Overlay registered, waiting for Instagram to be installed."
+    else
+      echo "  [--]   Overlay registered but not enabled: $line"
+    fi ;;
   *)       echo "  [--]   Overlay registered but not enabled: $line" ;;
 esac
 

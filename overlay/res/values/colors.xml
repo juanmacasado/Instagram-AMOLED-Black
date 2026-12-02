@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!--
   "Prism" dark palette (Instagram 2025+). These colors have no night variant in
   the target, so they are overridden in the default configuration. In light

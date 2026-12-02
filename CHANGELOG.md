@@ -4,7 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [v1.1.0] - 2026-12-02
+
+### Added
+- Updates from the root manager: `module.prop` declares `updateJson`, and
+  `update.json` on `main` points at the ZIP attached to each GitHub release.
+  KernelSU (Next) and Magisk show the update in their module list.
+- The Action button says the overlay is waiting for Instagram when Instagram
+  is not installed, instead of reporting it as disabled.
 
 ### Changed
 - License changed from MIT to GPL-3.0-or-later.

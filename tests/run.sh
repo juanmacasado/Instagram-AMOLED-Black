@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Host-side tests: overlay sources/APK checks and the module scripts against
 # mocked Android commands.
 set -eu
@@ -9,6 +10,7 @@ trap 'rm -rf "$WORK"' EXIT
 FAILS=0
 
 python3 "$ROOT/tests/check_overlay.py" || FAILS=$((FAILS + 1))
+python3 "$ROOT/tests/check_update_json.py" || FAILS=$((FAILS + 1))
 
 check() { # name expected-substring actual
   case "$3" in
@@ -37,10 +39,15 @@ out=$(sh "$ROOT/module/action.sh")
 check "action: not registered" "Overlay not registered" "$out"
 
 setup "com.instagram.android
-[ ] overlay.amoled.instagram" ""
+--- overlay.amoled.instagram" ""
+out=$(sh "$ROOT/module/action.sh")
+check "action: waiting for Instagram" "waiting for Instagram to be installed" "$out"
+check "action: Instagram missing" "Instagram is not installed" "$out"
+
+setup "com.instagram.android
+[ ] overlay.amoled.instagram" "    versionName=457.0.0.55.73"
 out=$(sh "$ROOT/module/action.sh")
 check "action: disabled overlay" "registered but not enabled" "$out"
-check "action: Instagram missing" "Instagram is not installed" "$out"
 
 # mount.sh: overlayfs in init's namespace, idempotent, with fallback target.
 mount_setup() {
