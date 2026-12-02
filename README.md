@@ -95,3 +95,7 @@ adb pull "$(adb shell pm path com.instagram.android | sed -n 's/^package://p' | 
 python3 scripts/target_colors.py base.apk > tests/target-colors-<version>.txt
 sh tests/run.sh
 ```
+
+## License
+
+Copyright (C) 2026 Juanma Casado. Licensed under the [GNU General Public License v3.0 or later](LICENSE).
