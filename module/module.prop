@@ -2,6 +2,6 @@ id=instagram_amoled_black
 name=Instagram AMOLED Black
 version=v1.1.0
 versionCode=110
-author=Juanma Casado
+author=juanmacasado
 description=Pure black (#000000) dark mode for Instagram through a static resource overlay (RRO). Instagram's APK, signature and traffic are not modified.
 updateJson=https://raw.githubusercontent.com/juanmacasado/Instagram-AMOLED-Black/main/update.json
