@@ -30,7 +30,7 @@ stayed gray.
 | Mounts | one overlayfs on `/odm/overlay` | none |
 | Root path visible to Instagram | yes, in its mount table | none from this module |
 | Works with SUSFS hiding mounts | no | yes |
-| Survives a reboot | mounted again at every boot | kept by Android |
+| After a reboot | mounted again | checked, and created again if missing |
 | Colors replaced | 23 | the same 23 |
 
 ## What the module does
@@ -48,7 +48,10 @@ stayed gray.
 2. `service.sh` waits for `sys.boot_completed` and runs `overlay.sh`.
 3. `overlay.sh` creates the overlay if it is missing or `colors.xml` changed
    (it keeps a checksum in `applied`), enables it if it is off, and writes the
-   result to `overlay.log`. On a normal boot it changes nothing.
+   result to `overlay.log`. Android can keep fabricated overlays across
+   reboots, but the module does not rely on it: in the reboot that completed
+   the update to v1.2.0 the overlay was gone on both test phones, and this step
+   created it again right after boot.
 4. Android maps the overlay to Instagram by resource name, and loads it in
    Instagram's process from `/data/resource-cache`.
 
@@ -110,7 +113,8 @@ grep IgBlack /proc/$(pidof com.instagram.android)/maps
 - **Turn it off now:** `cmd overlay disable --user 0 com.android.shell:IgBlack`.
   With the module enabled it comes back at the next boot, so disable the module
   too if you want it to stay off.
-- **Disabling only the module** does not turn the overlay off: Android keeps it.
+- **Disabling only the module** may not turn the overlay off, because Android
+  can keep it.
 - **Remove it:** uninstall the module and reboot. Android has no command to
   delete a fabricated overlay, so `uninstall.sh` deletes its files from
   `/data/resource-cache` early in that boot, before the overlay manager reads

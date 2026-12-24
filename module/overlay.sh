@@ -4,8 +4,8 @@
 # overlay manager stores it in /data/resource-cache, like Android's own dynamic
 # colors. Nothing is mounted, so no app can find a module mount because of it.
 #
-# Android keeps the overlay across reboots; it is only created again when it is
-# missing or colors.xml changed.
+# Android may keep the overlay across reboots: it is only created again when it
+# is missing or colors.xml changed.
 MODDIR=${MODDIR:-${0%/*}}
 TARGET=com.instagram.android
 OWNER=com.android.shell # fixed by "cmd overlay fabricate"

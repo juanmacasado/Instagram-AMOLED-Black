@@ -7,7 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [v1.2.0] - 2026-12-24
 
 ### Changed
-- The colors are now a *fabricated* overlay that Android keeps in
+- The colors are now a *fabricated* overlay that Android stores in
   `/data/resource-cache`, like its own dynamic colors. The module no longer
   mounts anything. Up to v1.1.0 its mount, with the path of the module folder,
   was listed in the mount table of apps, Instagram included.

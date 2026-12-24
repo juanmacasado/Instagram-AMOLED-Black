@@ -3,8 +3,8 @@
 KernelSU / Magisk module that makes Instagram's dark mode pure black
 (`#000000`) with a **fabricated resource overlay**, the mechanism behind
 Android's own dynamic colors. Nothing is mounted and no APK is installed.
-Tested with Instagram 460.0.0.45.74 and KernelSU Next on a OnePlus 7 with
-Android 17.
+Tested with Instagram 460.0.0.45.74 and KernelSU Next on a OnePlus 7 and a
+OnePlus 12, both with Android 17.
 
 ## Why an overlay
 
@@ -64,7 +64,8 @@ text is not visible to the eye).
 After boot, `service.sh` runs `overlay.sh`, which asks Android's overlay
 manager to create the overlay from `colors.xml` (`cmd overlay fabricate`) and
 enables it as `com.android.shell:IgBlack`. Android stores it in
-`/data/resource-cache` and keeps it, so later boots only check that it is there.
+`/data/resource-cache`. Every boot the module checks that it is there and
+creates it again if it is not.
 
 Up to v1.1.0 the module mounted an overlay APK over `/odm/overlay`. Apps could
 see that mount, and kernels with SUSFS hid the file from Instagram, which then
@@ -100,8 +101,8 @@ button downloads. Reboot after updating.
 Remove the module from the root manager and reboot: `uninstall.sh` deletes the
 overlay early in that boot.
 
-*Disabling* the module does not turn the overlay off, because Android keeps it.
-For that, also run as root:
+*Disabling* the module only stops that check: Android may keep the overlay. To
+turn it off, also run as root:
 
 ```sh
 cmd overlay disable --user 0 com.android.shell:IgBlack
