@@ -18,23 +18,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Put Android build-tools on PATH
-        run: ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1 >> "$GITHUB_PATH"
-
       - name: Lint shell scripts
-        run: shellcheck --shell=sh -x module/*.sh tests/run.sh scripts/build_overlay.sh
+        run: shellcheck --shell=sh -x module/*.sh tests/run.sh
 
       - name: Run tests
         run: sh tests/run.sh
-
-      - name: Overlay sources compile
-        run: |
-          cp module/overlay/InstagramAmoledBlack.apk "$RUNNER_TEMP/committed.apk"
-          OVERLAY_KEYSTORE="$RUNNER_TEMP/ci.jks" sh scripts/build_overlay.sh
-          # The CI key differs from the release key: compare resources, not bytes.
-          diff <(aapt2 dump resources "$RUNNER_TEMP/committed.apk") \
-               <(aapt2 dump resources module/overlay/InstagramAmoledBlack.apk)
-          git checkout module/overlay/InstagramAmoledBlack.apk
 
       - name: Build and check reproducibility
         run: |

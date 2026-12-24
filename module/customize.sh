@@ -4,9 +4,9 @@
 SKIPUNZIP=0
 
 ui_print "- Instagram AMOLED Black"
-api="$(getprop ro.build.version.sdk)"
-if [ "${api:-0}" -lt 29 ]; then
-  abort "! Android ${api:-?}: static overlays for apps need Android 10+ (API 29)."
+# Android 12 added fabricated overlays; creating one from a file came later.
+if ! cmd overlay help 2>/dev/null | grep -q -e '--file'; then
+  abort "! This Android version cannot create overlays from a file. Keep v1.1.0."
 fi
 
 ver="$(dumpsys package com.instagram.android 2>/dev/null | grep -m1 -o 'versionName=[^ ]*')"
@@ -16,5 +16,5 @@ else
   ui_print "! Instagram is not installed: the overlay stays idle until it is."
 fi
 
-ui_print "- At boot the overlay is mounted over /odm/overlay. Reboot to apply,"
-ui_print "  then set Instagram to dark mode (or follow the system)."
+ui_print "- The overlay is created after the next boot; nothing is mounted."
+ui_print "  Reboot, then set Instagram to dark mode (or follow the system)."

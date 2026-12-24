@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [v1.2.0] - 2026-12-24
+
+### Changed
+- The colors are now a *fabricated* overlay that Android keeps in
+  `/data/resource-cache`, like its own dynamic colors. The module no longer
+  mounts anything. Up to v1.1.0 its mount, with the path of the module folder,
+  was listed in the mount table of apps, Instagram included.
+- The Action button checks whether the running Instagram process has loaded
+  the overlay. It used to test the file as root, which reported `[OK]` even
+  when Instagram could not open it.
+
+### Fixed
+- Kernels with SUSFS hide mounts made at boot from apps, so Instagram could not
+  open the overlay and stayed gray.
+
+### Added
+- `uninstall.sh` deletes the overlay when the module is removed.
+- `docs/how-it-works.md`: the method, its limits, how to check and undo it.
+
+### Removed
+- The overlay APK and the mount scripts. The module now needs an Android
+  version whose `cmd overlay fabricate` accepts `--file`. The installer checks
+  it and stops otherwise, which leaves v1.1.0 in place.
+
 ## [v1.1.0] - 2026-12-02
 
 ### Added

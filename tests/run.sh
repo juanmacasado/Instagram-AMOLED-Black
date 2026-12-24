@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Host-side tests: overlay sources/APK checks and the module scripts against
+# Host-side tests: overlay source checks and the module scripts against
 # mocked Android commands.
 set -eu
 
@@ -19,94 +19,98 @@ check() { # name expected-substring actual
   esac
 }
 
-setup() { # overlay-list-output dumpsys-output
-  rm -rf "${WORK:?}/bin"; mkdir -p "$WORK/bin"
-  # $2 below belongs to the generated mock, not to this script.
-  # shellcheck disable=SC2016
-  printf '#!/bin/sh\n[ "$2" = list ] && printf "%%s\\n" "%s"\nexit 0\n' "$1" > "$WORK/bin/cmd"
-  printf '#!/bin/sh\nprintf "%%s\\n" "%s"\n' "$2" > "$WORK/bin/dumpsys"
+ID=com.android.shell:IgBlack
+MODDIR="$WORK/mod"; PROC="$WORK/proc"; STATE="$WORK/state"; CALLS="$WORK/calls"; TMP_XML="$WORK/tmp.xml"
+export MODDIR PROC STATE CALLS TMP_XML
+
+# Mocked Android: "cmd overlay" keeps the overlay's mark ("[x]", "[ ]", "---")
+# in $STATE and records what it was asked in $CALLS.
+setup() { # initial-mark instagram-version
+  rm -rf "${WORK:?}/bin" "${WORK:?}/mod" "${WORK:?}/proc"
+  mkdir -p "$WORK/bin" "$MODDIR" "$PROC/1" "$PROC/42"
+  printf '%s' "$1" > "$STATE"; : > "$CALLS"; : > "$PROC/1/mountinfo"; : > "$PROC/42/maps"
+  echo '<overlay/>' > "$MODDIR/colors.xml"
+  cat > "$WORK/bin/cmd" <<'MOCK'
+#!/bin/sh
+echo "$2" >> "$CALLS"
+case "$2" in
+  list) echo com.instagram.android
+        [ -s "$STATE" ] && echo "$(cat "$STATE") com.android.shell:IgBlack" ;;
+  fabricate) [ -z "${FAIL_FABRICATE:-}" ] || { echo "refused"; exit 1; }
+        [ -f "$TMP_XML" ] || exit 1
+        [ -s "$STATE" ] || printf '[ ]' > "$STATE" ;;
+  enable) [ "$(cat "$STATE")" = '---' ] || printf '[x]' > "$STATE" ;;
+esac
+exit 0
+MOCK
+  printf '#!/bin/sh\n[ -n "%s" ] && echo "    versionName=%s"\n' "$2" "$2" > "$WORK/bin/dumpsys"
+  printf '#!/bin/sh\necho "%s"\n' "\${IG_PID:-}" > "$WORK/bin/pidof"
+  printf '#!/bin/sh\nexit 0\n' > "$WORK/bin/chcon"
   chmod +x "$WORK/bin"/*
 }
+count() { grep -c "^$1\$" "$CALLS" || true; }
 
 PATH="$WORK/bin:$PATH"; export PATH
 
-setup "com.instagram.android
-[x] overlay.amoled.instagram" "    versionName=457.0.0.55.73"
-out=$(sh "$ROOT/module/action.sh")
-check "action: enabled overlay"   "[OK]   Overlay enabled" "$out"
-check "action: Instagram version" "Instagram: 457.0.0.55.73" "$out"
+# overlay.sh
+setup "" 460.0.0.45.74
+rc=0; sh "$ROOT/module/overlay.sh" || rc=$?
+check "overlay: exit 0" "=0=" "=$rc="
+check "overlay: created and enabled" "[x]" "$(cat "$STATE")"
+check "overlay: temporary file removed" "gone" "$([ -e "$TMP_XML" ] || echo gone)"
+sh "$ROOT/module/overlay.sh"
+check "overlay: not created again on the next boot" "=1=" "=$(count fabricate)="
+check "overlay: not enabled again on the next boot" "=1=" "=$(count enable)="
+echo '<overlay><!-- new --></overlay>' > "$MODDIR/colors.xml"
+sh "$ROOT/module/overlay.sh"
+check "overlay: created again when the colors change" "=2=" "=$(count fabricate)="
+printf '[ ]' > "$STATE"; sh "$ROOT/module/overlay.sh"
+check "overlay: enabled again if it was off" "[x]" "$(cat "$STATE")"
 
-setup "com.instagram.android" "    versionName=457.0.0.55.73"
-out=$(sh "$ROOT/module/action.sh")
-check "action: not registered" "Overlay not registered" "$out"
+setup "" 460.0.0.45.74
+rc=0; FAIL_FABRICATE=1 sh "$ROOT/module/overlay.sh" || rc=$?
+check "overlay: failure -> exit 1" "=1=" "=$rc="
+check "overlay: failure logged" "fabricate failed (1): refused" "$(cat "$MODDIR/overlay.log")"
+check "overlay: failure is retried on the next boot" "no stamp" "$([ -e "$MODDIR/applied" ] || echo "no stamp")"
 
-setup "com.instagram.android
---- overlay.amoled.instagram" ""
+# action.sh
+setup "[x]" 460.0.0.45.74
+echo "7000-8000 r--p 0 0:0 1 /data/resource-cache/data@resource-cache@com.android.shell-IgBlack-USSw.frro@idmap" > "$PROC/42/maps"
+out=$(IG_PID=42 sh "$ROOT/module/action.sh")
+check "action: enabled overlay"   "[OK]   Overlay enabled: [x] $ID" "$out"
+check "action: Instagram version" "Instagram: 460.0.0.45.74" "$out"
+check "action: loaded by the process" "[OK]   Instagram has loaded the overlay" "$out"
+: > "$PROC/42/maps"
+out=$(IG_PID=42 sh "$ROOT/module/action.sh")
+check "action: not loaded by the process" "[--]   Instagram has not loaded" "$out"
+check "action: Instagram closed" "Instagram is not running" "$(sh "$ROOT/module/action.sh")"
+echo "99 1 0:1 / /odm/overlay ro shared:1 - overlay igamoled ro" > "$PROC/1/mountinfo"
+check "action: mount of an older version" "older version is still there" "$(sh "$ROOT/module/action.sh")"
+
+setup "" 460.0.0.45.74
+check "action: not registered" "Overlay not registered" "$(sh "$ROOT/module/action.sh")"
+setup "---" ""
 out=$(sh "$ROOT/module/action.sh")
 check "action: waiting for Instagram" "waiting for Instagram to be installed" "$out"
 check "action: Instagram missing" "Instagram is not installed" "$out"
+setup "[ ]" 460.0.0.45.74
+check "action: disabled overlay" "registered but not enabled" "$(sh "$ROOT/module/action.sh")"
 
-setup "com.instagram.android
-[ ] overlay.amoled.instagram" "    versionName=457.0.0.55.73"
-out=$(sh "$ROOT/module/action.sh")
-check "action: disabled overlay" "registered but not enabled" "$out"
-
-# mount.sh: overlayfs in init's namespace, idempotent, with fallback target.
-mount_setup() {
-  rm -rf "${WORK:?}/m"; mkdir -p "$WORK/m/mod/overlay" "$WORK/m/odm/overlay" "$WORK/m/product/overlay"
-  : > "$WORK/m/mountinfo"
-  # Fake "nsenter -t 1 -m -- mount -t overlay -o lowerdir=SRC:T TAG T": record a mountinfo line.
-  cat > "$WORK/m/ns" <<'MOCK'
-#!/bin/sh
-while [ "$1" != mount ]; do shift; done
-[ -n "${FAIL_TARGET:-}" ] && [ "$7" = "$FAIL_TARGET" ] && { echo "mount: refused" >&2; exit 1; }
-echo "99 1 0:1 / $(readlink -f "$7") ro shared:1 - overlay $6 ro,$5" >> "$MOUNTINFO"
-MOCK
-  chmod +x "$WORK/m/ns"
-  MODDIR="$WORK/m/mod" MOUNTINFO="$WORK/m/mountinfo" NS="$WORK/m/ns"
-  OVERLAY_TARGETS="$WORK/m/odm/overlay $WORK/m/product/overlay"
-  export MODDIR MOUNTINFO NS OVERLAY_TARGETS
-}
-
-mount_setup
-sh "$ROOT/module/mount.sh"; rc=$?
-check "mount: exit 0" "0" "$rc"
-check "mount: overlay over odm" "$WORK/m/odm/overlay ro shared:1 - overlay igamoled ro,lowerdir=$WORK/m/mod/overlay:$WORK/m/odm/overlay" "$(cat "$WORK/m/mountinfo")"
-sh "$ROOT/module/mount.sh"
-check "mount: idempotent" "1" "$(wc -l < "$WORK/m/mountinfo" | tr -d ' ')"
-out=$(PATH="$WORK/bin:$PATH" sh "$ROOT/module/action.sh")
-check "action: reports mount" "[OK]   Overlay folder mounted at $WORK/m/odm/overlay" "$out"
-
-mount_setup
-FAIL_TARGET="$WORK/m/odm/overlay" sh "$ROOT/module/mount.sh"
-check "mount: falls back to product" "$WORK/m/product/overlay ro" "$(cat "$WORK/m/mountinfo")"
-check "mount: failure logged" "failed: mount: refused" "$(cat "$WORK/m/mod/mount.log")"
-
-mount_setup
-rm -rf "$WORK/m/odm" "$WORK/m/product"
-rc=0; sh "$ROOT/module/mount.sh" || rc=$?
-check "mount: no target -> exit 1" "1" "$rc"
-# OnePlus 7 layout: /odm is a symlink, the kernel records the resolved path.
-mount_setup
-mkdir -p "$WORK/m/vendor/odm"; rm -rf "$WORK/m/odm"; mv "$WORK/m/vendor" "$WORK/m/vendor.tmp"
-mkdir -p "$WORK/m/vendor"; mv "$WORK/m/vendor.tmp/odm" "$WORK/m/vendor/odm"; rmdir "$WORK/m/vendor.tmp"
-mkdir -p "$WORK/m/vendor/odm/overlay"; ln -s "$WORK/m/vendor/odm" "$WORK/m/odm"
-sh "$ROOT/module/mount.sh"; rc=$?
-check "symlinked odm: exit 0" "0" "$rc"
-check "symlinked odm: one mount only" "1" "$(wc -l < "$WORK/m/mountinfo" | tr -d ' ')"
-check "symlinked odm: resolved path" "$WORK/m/vendor/odm/overlay ro" "$(cat "$WORK/m/mountinfo")"
-sh "$ROOT/module/mount.sh"
-check "symlinked odm: idempotent" "1" "$(wc -l < "$WORK/m/mountinfo" | tr -d ' ')"
-unset MODDIR MOUNTINFO NS OVERLAY_TARGETS
+# uninstall.sh removes our two files and nothing else.
+mkdir -p "$WORK/cache"
+touch "$WORK/cache/com.android.shell-IgBlack-USSw.frro" \
+      "$WORK/cache/data@resource-cache@com.android.shell-IgBlack-USSw.frro@idmap" \
+      "$WORK/cache/com.android.systemui-accent-jCWq.frro"
+CACHE="$WORK/cache" sh "$ROOT/module/uninstall.sh"
+check "uninstall: only our files" "=com.android.systemui-accent-jCWq.frro=" "=$(ls "$WORK/cache")="
+unset MODDIR PROC STATE CALLS TMP_XML
 
 # Module ZIP layout.
 python3 "$ROOT/scripts/build.py" >/dev/null
 zip="$ROOT/dist/Instagram-AMOLED-Black-$(sed -n "s/^version=//p" "$ROOT/module/module.prop").zip"
 names=$(python3 -c 'import sys,zipfile; print(" ".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$zip")
-check "zip: overlay APK" "overlay/InstagramAmoledBlack.apk" "$names"
-check "zip: skip_mount (no root-manager mount)" "skip_mount" "$names"
-check "zip: post-mount.sh" "post-mount.sh" "$names"
-check "zip: module.prop" "module.prop" "$names"
+check "zip: exact contents" \
+  "=module.prop customize.sh service.sh overlay.sh action.sh uninstall.sh colors.xml=" "=$names="
 
 if [ "$FAILS" -ne 0 ]; then
   echo "$FAILS test group(s) failed."

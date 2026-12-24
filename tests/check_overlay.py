@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Static checks of the overlay sources and the committed APK."""
+"""Static checks of the overlay sources and the colors.xml generated from them."""
 from pathlib import Path
 import re
-import shutil
-import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "overlay" / "res"
-APK = ROOT / "module" / "overlay" / "InstagramAmoledBlack.apk"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "scripts"))
+from build import colors_xml  # noqa: E402
+
 fails = 0
 
 
@@ -51,29 +52,16 @@ for ref in sorted((ROOT / "tests").glob("target-colors-*.txt")):
         if name in night:
             check(f"{name}: has a night variant, overridden only at night", config == "night")
 
-man = ET.parse(ROOT / "overlay" / "AndroidManifest.xml").getroot()
-A = "{http://schemas.android.com/apk/res/android}"
-ov = man.find("overlay")
-check("manifest: targets Instagram", ov.get(A + "targetPackage") == "com.instagram.android")
-check("manifest: static overlay", ov.get(A + "isStatic") == "true")
-check("manifest: no code", man.find("application").get(A + "hasCode") == "false")
-
-aapt2 = shutil.which("aapt2")
-if aapt2 and APK.exists():
-    dump = subprocess.run([aapt2, "dump", "resources", str(APK)],
-                          check=True, capture_output=True, text=True).stdout
-    built, cur = {}, None
-    for line in dump.splitlines():
-        m = re.match(r"\s+resource 0x\w+ color/(\S+)", line)
-        if m:
-            cur = m.group(1)
-            continue
-        m = re.match(r"\s+\((.*?)\) (#\w+)", line)
-        if cur and m:
-            built[(cur, m.group(1) or "default")] = m.group(2).lower()
-    check("committed APK matches overlay/res (rebuild with scripts/build_overlay.sh)",
-          built == src, f"{len(built)} vs {len(src)} entries")
-else:
-    print("skip APK content check (aapt2 not found)")
+xml = colors_xml()
+items = [l.strip() for l in xml.splitlines() if "<item" in l]
+check("colors.xml: every item is self-closed (Android rejects it otherwise)",
+      all(l.endswith("/>") for l in items) and "</item>" not in xml)
+built = {}
+for item in ET.fromstring(xml.encode()).iter("item"):
+    check(f"colors.xml: {item.get('target')} value is 0xaarrggbb",
+          re.fullmatch(r"0x[0-9a-f]{8}", item.get("value")) is not None)
+    name = item.get("target").removeprefix("color/")
+    built[(name, item.get("config", "default"))] = item.get("value").replace("0x", "#")
+check("colors.xml matches overlay/res", built == src, f"{len(built)} vs {len(src)} entries")
 
 sys.exit(1 if fails else 0)
